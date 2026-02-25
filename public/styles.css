@@ -221,6 +221,38 @@ label { color: var(--muted); font-size: 0.86rem; }
   font-size: 0.92rem;
 }
 
+.fallback-box {
+  margin-top: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--line) 72%, #fff 28%);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 84%, transparent 16%);
+  padding: 0.6rem;
+}
+
+.fallback-box h3 {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--heading);
+}
+
+textarea {
+  width: 100%;
+  margin-top: 0.4rem;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  font-family: Consolas, monospace;
+  resize: vertical;
+}
+
+.fallback-actions {
+  margin-top: 0.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
 input, select {
   width: 100%;
   margin-top: 0.3rem;

@@ -383,9 +383,82 @@ async function fetchListingPage(url) {
     }
   });
   if (!response.ok) {
+    if (response.status === 403) {
+      throw new Error(
+        "mobile.de blocked automated fetch (403). Use fallback: open the listing in your browser and paste page source HTML."
+      );
+    }
     throw new Error(`Source request failed (${response.status})`);
   }
   return response.text();
+}
+
+function normalizeListingForStorage(listing) {
+  return {
+    ...listing,
+    priceEur: Number(listing.priceEur),
+    mileageKm: Number(listing.mileageKm) || 0,
+    year: Number(listing.year) || "",
+    powerKw: Number(listing.powerKw) || "",
+    powerHp: Number(listing.powerHp) || ""
+  };
+}
+
+function analyzeAndPersistListing(listing) {
+  if (!listing.id) {
+    return { ok: false, status: 400, payload: { error: "Could not extract listing id from URL." } };
+  }
+  if (!listing.modelBucket || !MODEL_FILES[listing.modelBucket]) {
+    return {
+      ok: false,
+      status: 400,
+      payload: {
+        error: "Unsupported car type. Only Mercedes A AMG 45 S and Mercedes C AMG 63 are accepted.",
+        detectedTitle: listing.title || listing.rawTitle || ""
+      }
+    };
+  }
+  if (!Number.isFinite(Number(listing.priceEur)) || Number(listing.priceEur) <= 0) {
+    return { ok: false, status: 400, payload: { error: "Could not parse price from listing page." } };
+  }
+
+  const existingRows = readModelRows(listing.modelBucket);
+  if (hasDuplicate(existingRows, listing)) {
+    return {
+      ok: false,
+      status: 409,
+      payload: {
+        error: "Listing already saved.",
+        model: listing.modelBucket,
+        id: listing.id
+      }
+    };
+  }
+
+  const benchmark = weightedFairPrice(listing, existingRows);
+  const pricing = classifyPricing(listing, benchmark.fairPrice);
+  const rowToSave = normalizeListingForStorage(listing);
+
+  const updatedRows = [...existingRows, rowToSave];
+  writeModelRows(listing.modelBucket, updatedRows);
+
+  return {
+    ok: true,
+    status: 201,
+    payload: {
+      message: "Listing saved and analyzed.",
+      listing: rowToSave,
+      benchmark: {
+        ...benchmark,
+        fairPrice: benchmark.fairPrice ? Number(benchmark.fairPrice.toFixed(2)) : null
+      },
+      pricing: {
+        status: pricing.status,
+        deltaEur: Number.isFinite(pricing.deltaEur) ? Number(pricing.deltaEur.toFixed(2)) : null,
+        deltaPct: Number.isFinite(pricing.deltaPct) ? Number(pricing.deltaPct.toFixed(2)) : null
+      }
+    }
+  };
 }
 
 app.get("/api/health", (_req, res) => {
@@ -419,59 +492,30 @@ app.post("/api/analyze-url", async (req, res) => {
   try {
     const html = await fetchListingPage(url);
     const listing = parseListingHtml(url, html);
-
-    if (!listing.id) {
-      return res.status(400).json({ error: "Could not extract listing id from URL." });
-    }
-    if (!listing.modelBucket || !MODEL_FILES[listing.modelBucket]) {
-      return res.status(400).json({
-        error: "Unsupported car type. Only Mercedes A AMG 45 S and Mercedes C AMG 63 are accepted.",
-        detectedTitle: listing.title || listing.rawTitle || ""
-      });
-    }
-    if (!Number.isFinite(Number(listing.priceEur)) || Number(listing.priceEur) <= 0) {
-      return res.status(400).json({ error: "Could not parse price from listing page." });
-    }
-
-    const existingRows = readModelRows(listing.modelBucket);
-    if (hasDuplicate(existingRows, listing)) {
-      return res.status(409).json({
-        error: "Listing already saved.",
-        model: listing.modelBucket,
-        id: listing.id
-      });
-    }
-
-    const benchmark = weightedFairPrice(listing, existingRows);
-    const pricing = classifyPricing(listing, benchmark.fairPrice);
-
-    const rowToSave = {
-      ...listing,
-      priceEur: Number(listing.priceEur),
-      mileageKm: Number(listing.mileageKm) || 0,
-      year: Number(listing.year) || "",
-      powerKw: Number(listing.powerKw) || "",
-      powerHp: Number(listing.powerHp) || ""
-    };
-
-    const updatedRows = [...existingRows, rowToSave];
-    writeModelRows(listing.modelBucket, updatedRows);
-
-    return res.status(201).json({
-      message: "Listing saved and analyzed.",
-      listing: rowToSave,
-      benchmark: {
-        ...benchmark,
-        fairPrice: benchmark.fairPrice ? Number(benchmark.fairPrice.toFixed(2)) : null
-      },
-      pricing: {
-        status: pricing.status,
-        deltaEur: Number.isFinite(pricing.deltaEur) ? Number(pricing.deltaEur.toFixed(2)) : null,
-        deltaPct: Number.isFinite(pricing.deltaPct) ? Number(pricing.deltaPct.toFixed(2)) : null
-      }
-    });
+    const result = analyzeAndPersistListing(listing);
+    return res.status(result.status).json(result.payload);
   } catch (error) {
     return res.status(502).json({ error: error.message || "Failed to fetch/parse source page." });
+  }
+});
+
+app.post("/api/analyze-source", (req, res) => {
+  const url = String(req.body?.url || "").trim();
+  const html = String(req.body?.html || "");
+
+  if (!isValidMobileUrl(url)) {
+    return res.status(400).json({ error: "Invalid mobile.de URL. Expect https://m.mobile.de/fahrzeuge/details.html?id=..." });
+  }
+  if (!html || html.length < 200) {
+    return res.status(400).json({ error: "Source HTML is missing or too short." });
+  }
+
+  try {
+    const listing = parseListingHtml(url, html);
+    const result = analyzeAndPersistListing(listing);
+    return res.status(result.status).json(result.payload);
+  } catch (error) {
+    return res.status(400).json({ error: error.message || "Failed to parse provided source HTML." });
   }
 });
 

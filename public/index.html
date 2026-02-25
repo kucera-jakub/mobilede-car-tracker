@@ -45,6 +45,14 @@
             <button id="add-url-btn" type="submit">Analyze & Save</button>
           </form>
           <p id="message" class="meta">Only mobile.de links are accepted.</p>
+          <div class="fallback-box">
+            <h3>Fallback (when mobile.de blocks with 403)</h3>
+            <p class="meta">Open the listing in your browser, view page source, paste it below, then save.</p>
+            <textarea id="source-html" rows="7" placeholder="Paste page source HTML here..."></textarea>
+            <div class="fallback-actions">
+              <button id="add-source-btn" type="button">Parse Pasted Source</button>
+            </div>
+          </div>
           <div class="analysis-grid">
             <div class="analysis-item"><span>Detected model</span><strong id="detected-model">-</strong></div>
             <div class="analysis-item"><span>Current price</span><strong id="detected-price">-</strong></div>

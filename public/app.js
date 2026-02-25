@@ -1,6 +1,8 @@
 ﻿const themeChoiceButtons = [...document.querySelectorAll(".theme-choice")];
 const urlForm = document.getElementById("url-form");
 const listingUrl = document.getElementById("listing-url");
+const sourceHtml = document.getElementById("source-html");
+const addSourceButton = document.getElementById("add-source-btn");
 const modelSelect = document.getElementById("model-select");
 const resultsBody = document.getElementById("results-body");
 const resultsCount = document.getElementById("results-count");
@@ -157,6 +159,41 @@ urlForm.addEventListener("submit", async (event) => {
 
 modelSelect.addEventListener("change", () => {
   loadRows();
+});
+
+addSourceButton.addEventListener("click", async () => {
+  const url = String(listingUrl.value || "").trim();
+  const html = String(sourceHtml.value || "");
+  if (!isMobileDeUrl(url)) {
+    setMessage("Enter listing URL first, then paste page source.", "error");
+    return;
+  }
+  if (html.length < 200) {
+    setMessage("Pasted source is too short.", "error");
+    return;
+  }
+
+  addSourceButton.disabled = true;
+  addSourceButton.textContent = "Parsing...";
+  try {
+    const result = await fetchJson("/api/analyze-source", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, html })
+    });
+    setAnalysis(result);
+    setMessage(`Saved ${result.listing?.id} (${result.listing?.modelBucket}) from pasted source.`, "success");
+    sourceHtml.value = "";
+    if (result.listing?.modelBucket) {
+      modelSelect.value = result.listing.modelBucket;
+    }
+    await loadRows();
+  } catch (error) {
+    setMessage(error.message, "error");
+  } finally {
+    addSourceButton.disabled = false;
+    addSourceButton.textContent = "Parse Pasted Source";
+  }
 });
 
 setupThemeChooser();
