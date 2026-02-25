@@ -1,0 +1,111 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>mobile.de Car Tracker</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-layout">
+      <aside class="sidebar" aria-label="Section navigation">
+        <div class="sidebar-brand">
+          <div class="brand-mark">CARS</div>
+          <div class="brand-copy">
+            <strong>mobile.de Car Tracker</strong>
+            <span>Local Dashboard</span>
+          </div>
+        </div>
+
+        <nav class="side-nav">
+          <a href="#section-import"><span></span>Import</a>
+          <a href="#section-filters"><span></span>Filters</a>
+          <a href="#section-results"><span></span>Results</a>
+          <a href="#section-watchlist"><span></span>Watchlist</a>
+        </nav>
+
+        <div class="theme-card" aria-label="Theme chooser">
+          <div class="theme-chooser" role="group" aria-label="Choose theme">
+            <button class="theme-choice" type="button" data-theme="vampire" aria-label="Use Gothic Vampire theme" title="Gothic Vampire theme"><span aria-hidden="true">🏰</span></button>
+            <button class="theme-choice" type="button" data-theme="purple" aria-label="Use Skaven Lab theme" title="Skaven Lab theme"><span aria-hidden="true">🐀</span></button>
+            <button class="theme-choice" type="button" data-theme="halloween" aria-label="Use Halloween theme" title="Halloween theme"><span aria-hidden="true">🎃</span></button>
+          </div>
+        </div>
+      </aside>
+
+      <main class="container">
+        <h1>mobile.de Car Tracker</h1>
+        <p class="subtitle">Template screen aligned with your other HomeAppHub apps.</p>
+
+        <section id="section-import" class="card section-anchor">
+          <h2>Add mobile.de Listing</h2>
+          <form id="url-form" class="inline-form">
+            <label for="listing-url">Listing URL</label>
+            <input id="listing-url" type="url" required placeholder="https://m.mobile.de/fahrzeuge/details.html?id=395386054" />
+            <button id="add-url-btn" type="submit">Analyze & Save</button>
+          </form>
+          <p id="message" class="meta">Only mobile.de links are accepted.</p>
+          <div class="analysis-grid">
+            <div class="analysis-item"><span>Detected model</span><strong id="detected-model">-</strong></div>
+            <div class="analysis-item"><span>Current price</span><strong id="detected-price">-</strong></div>
+            <div class="analysis-item"><span>Fair price</span><strong id="fair-price">-</strong></div>
+            <div class="analysis-item"><span>Status</span><strong id="price-status">-</strong></div>
+          </div>
+        </section>
+
+        <section id="section-filters" class="card section-anchor">
+          <h2>Scope</h2>
+          <div class="filters-grid">
+            <label>
+              Model Bucket
+              <select id="model-select">
+                <option value="A45S">Mercedes A AMG 45 S</option>
+                <option value="C63">Mercedes C AMG 63</option>
+              </select>
+            </label>
+            <label>
+              Minimum comparable count
+              <input id="min-comparables" type="number" min="1" value="5" />
+            </label>
+          </div>
+        </section>
+
+        <section id="section-results" class="card section-anchor">
+          <div class="row-space">
+            <h2>Saved Listings</h2>
+            <span id="results-count" class="badge">0 rows</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Captured</th>
+                  <th>Title</th>
+                  <th class="numeric">Price</th>
+                  <th class="numeric">Mileage</th>
+                  <th class="numeric">kW</th>
+                  <th>Reg.</th>
+                  <th>Fuel</th>
+                  <th>Transmission</th>
+                </tr>
+              </thead>
+              <tbody id="results-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="section-watchlist" class="card section-anchor">
+          <h2>Benchmark Notes</h2>
+          <p class="meta">Price status is based on weighted comparable vehicles with similarity scoring across year, mileage, power, fuel, transmission, and equipment overlap.</p>
+          <div class="chips">
+            <span class="chip">Overpriced: +8% and more</span>
+            <span class="chip">Fair: within +/-8%</span>
+            <span class="chip">Underpriced: -8% and less</span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

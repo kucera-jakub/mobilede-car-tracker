@@ -1,0 +1,16 @@
+{
+  "name": "mobilede-car-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Template UI for mobile.de car tracker",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "xlsx": "^0.18.5"
+  }
+}
